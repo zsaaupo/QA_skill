@@ -1,0 +1,3 @@
+interface:
+  display_name: "Playwright Tester"
+  short_description: "Coverage-driven browser QA with reusable Playwright tests"

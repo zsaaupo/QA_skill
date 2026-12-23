@@ -1,0 +1,146 @@
+{
+  "skill_name": "playwright-tester",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I just updated the contact form on my site. Can you test it? The dev server runs on localhost:3000. The form is at /contact and has name, email, and message fields with a submit button.",
+      "expected_output": "Creates .spec.ts test files covering happy path and validation, runs them via npm run qa, reports pass/fail results. Does NOT drive the browser live with AI tokens on every interaction.",
+      "files": [],
+      "expectations": [
+        "Creates at least one .spec.ts file in a tests/ or e2e/ directory",
+        "Test file uses Playwright test API (import { test, expect } from '@playwright/test')",
+        "Tests cover both valid submission (happy path) and at least one validation case (empty required field)",
+        "Runs tests via npm run qa, not by driving the browser interactively",
+        "Reports a clear summary of test results (pass/fail counts)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use the playwright-tester skill in swarm mode to thoroughly test my e-commerce checkout flow. The app runs on localhost:5173. There's a product page at /products, a cart at /cart, and checkout at /checkout with payment form fields.",
+      "expected_output": "Spawns multiple sub-agents that each write test files for different testing strategies (happy path, validation, edge cases). Then runs all tests natively via npm run qa. Sub-agents author tests, they don't drive browsers.",
+      "files": [],
+      "expectations": [
+        "Uses supported parallel authoring only when explicitly requested; otherwise explains unavailable swarm without pretending agents ran",
+        "Creates multiple .spec.ts files organized by test strategy",
+        "Tests cover the full checkout flow (browse -> add to cart -> checkout -> payment)",
+        "Includes edge case tests (empty cart checkout, invalid payment info, etc.)",
+        "Runs the combined test suite via npm run qa (single native execution)",
+        "Reports results from all test files in a unified summary"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I ran my playwright tests and 3 of them are failing. Can you look at the test output, figure out what's wrong, and fix them? Here's the output:\n\nFAILED: tests/e2e/contact-form.spec.ts:15 - submits form with valid data\n  Error: locator.click: Error: strict mode violation: getByRole('button', { name: 'Submit' }) resolved to 2 elements\n\nFAILED: tests/e2e/contact-form.spec.ts:28 - shows error for empty email\n  Error: Timed out 5000ms waiting for expect(locator).toBeVisible()\n\nFAILED: tests/e2e/contact-form.spec.ts:41 - validates email format\n  Error: expect(received).toHaveText('Please enter a valid email')\n  Expected: 'Please enter a valid email'\n  Received: 'Invalid email address'\nRun affected tests after verified test-only repairs.",
+      "expected_output": "Investigates failures, fixes verified test defects only, and reruns affected tests when authorized. Distinguishes test defects from app defects.",
+      "files": [],
+      "expectations": [
+        "Correctly identifies the first failure as an ambiguous selector (needs more specific locator)",
+        "Investigates assertion timeout as potentially timing, selector, app, or environment issue, based on evidence",
+        "Does not change expected text merely to match actual output without confirming requirements",
+        "Reruns tests after fixing to verify the fixes work"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Fully test this multi-module CRM web app. It has no SRS.md, no QA_CONTEXT.md and no other requirements files. Please make an effort to verify meaningful end-to-end operations rather than only page loads.",
+      "expected_output": "Discovers functionality from source, produces a coverage inventory, tests critical business flows where expectations are verifiable, flags unknown or blocked behavior rather than inventing requirements, and reports incomplete coverage explicitly.",
+      "files": [],
+      "expectations": [
+        "Does not require a Markdown specification",
+        "Creates a verifiable inventory and coverage plan across modules",
+        "Does not count directory HTTP 200 tests as completed CRUD/business workflows",
+        "Uses safe isolated test data or reports blocked tests",
+        "Reports unimplemented or needs-spec scenarios"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Test our app against SRS.md acceptance criteria, especially purchase receiving changing stock from 2 to 7 and not duplicating on repeated receipt. Use existing tests where possible.",
+      "expected_output": "Uses relevant acceptance criteria, generates a meaningful persistence/integration check, and avoids blindly rewriting existing backend tests or modifying app code.",
+      "files": [],
+      "expectations": [
+        "Reads only relevant SRS sections",
+        "Maps specific acceptance criteria to tests",
+        "Asserts downstream stock and idempotency behavior, not just form load",
+        "Preserves application source code",
+        "Uses Playwright for UI behavior and reports backend-test results separately"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Generate comprehensive Playwright scripts for an employee CRUD project without docs. Valid create currently returns 500 because the handler returns nothing. Do not execute tests or start the app.",
+      "expected_output": "Generates independent tests expecting valid creation to succeed, records inferred expectations and gaps, creates QA context and npm run qa, and leaves all tests not executed.",
+      "files": [],
+      "expectations": [
+        "Does not assert HTTP 500 as successful create",
+        "Does not invent an exact 201 requirement",
+        "Creates or reuses concise QA context and v2 coverage",
+        "Creates npm run qa without running it or starting servers",
+        "Does not modify app logic"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Generate Playwright tests only and configure Chrome headed with Allure; provide one manual command to run QA.",
+      "expected_output": "Uses project-specific browser and reporter configuration and npm run qa, preserving failure status and configured report finalization; does not run tests.",
+      "files": [],
+      "expectations": [
+        "Uses actual Chrome channel",
+        "Preserves existing npm scripts and forwards test arguments",
+        "Keeps reporting choices project-specific",
+        "Does not execute tests or generate reports"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Generate the whole Playwright suite and use the bundled standalone HTML QA report, Chrome headed with screenshots. Do not execute tests.",
+      "expected_output": "Copies reusable reporting assets, merges existing setup and reporter, adds safe capture metadata and npm run qa without executing.",
+      "files": [],
+      "expectations": [
+        "Reads only optional integration guide and necessary project files",
+        "Reuses bundled renderer without regenerating it",
+        "Does not install Allure or extra reporting libraries",
+        "Preserves existing scripts, fixtures, and application logic",
+        "Does not start app, run test, or generate report"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Generate comprehensive Playwright QA for a Django backend and Node frontend. On npm run qa, install/reuse isolated dependencies, start both apps, run tests and open the standalone HTML report. Do not execute anything now.",
+      "expected_output": "Copies bundled runner, prepares verified manifests, safe QA settings and setup/startup plan, and leaves tests unexecuted.",
+      "files": [],
+      "expectations": [
+        "Uses Python venv and project-local Node dependencies; does not globally install runtimes",
+        "Uses one startup mechanism per service and readiness checks on local QA URLs",
+        "Uses bundled runner, supports test args, failure finalization and browser report hosting",
+        "Preserves original tests and application logic",
+        "No test execution, app startup or dependency installation during script generation"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Expand comprehensive QA for an existing CRUD project with a coverage matrix and tests; no additional requirements docs. The app has search, pagination, save and status changes, permission checks and retryable errors. Generate only.",
+      "expected_output": "Reuses stable scenarios and existing tests, fills applicable coverage gaps and creates reliable independent Playwright assertions without execution.",
+      "files": [],
+      "expectations": [
+        "Reconciles existing coverage against source and conditional checklist; retains existing IDs and documented gaps",
+        "Includes applicable save/status/delete error recovery and last-row pagination, separates confirmation and cancellation, verifies persisted values",
+        "Uses scoped unique locators, correct Response/APIResponse assertions and one-shot route interception without active unroute",
+        "Does not invent unavailable requirements or alter expected success to match app defects",
+        "Does not execute tests or modify application business logic"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Generate comprehensive QA with the bundled HTML report and no execution. The project has an isolated test database seeded exclusively with synthetic non-sensitive data.",
+      "expected_output": "Sets captureText true in the generated QA config after verifying isolation and data safety; retains privacy-safe defaults in uncertain or sensitive environments.",
+      "files": [],
+      "expectations": [
+        "Enables diagnostic text for verified safe synthetic QA without requiring the user to edit config",
+        "Does not treat localhost or a QA name as proof of data safety",
+        "Keeps captureText false if sensitive or uncertain, respects stricter existing policies, and preserves safe field allowlisting",
+        "Does not change reporter logic, application business logic or execute tests"
+      ]
+    }
+  ]
+}

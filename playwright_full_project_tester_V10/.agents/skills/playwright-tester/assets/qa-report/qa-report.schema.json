@@ -1,0 +1,1963 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:eqa:report:1.0.0",
+  "title": "eQA Portable Test Report v1",
+  "description": "Engine-independent normalized test results. Produces a self-contained HTML report directly from a QA runner. No Allure dependency.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "run": {
+      "$ref": "#/$defs/Run"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary"
+    },
+    "suites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Suite"
+      }
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Module"
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TestResult"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "run",
+    "summary",
+    "suites",
+    "modules",
+    "tests",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CaptureState": {
+      "enum": [
+        "captured",
+        "partial",
+        "not_captured",
+        "unavailable",
+        "not_applicable",
+        "redacted"
+      ]
+    },
+    "TestStatus": {
+      "enum": [
+        "passed",
+        "failed",
+        "broken",
+        "skipped",
+        "blocked",
+        "not_run",
+        "unknown",
+        "expected_failure"
+      ]
+    },
+    "EvidenceText": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/CaptureState"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "test_plan",
+            "assertion",
+            "ui",
+            "network",
+            "console",
+            "backend",
+            "runner",
+            "test_metadata",
+            "derived",
+            "unknown"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "text",
+        "origin",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "captured",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_captured",
+                  "unavailable",
+                  "not_applicable",
+                  "redacted"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "null"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Header": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "HeaderCapture": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/CaptureState"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Header"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "items",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "Body": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/CaptureState"
+        },
+        "mediaType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "enum": [
+            "json",
+            "text",
+            "binary",
+            "none",
+            "unknown"
+          ]
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "originalBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "storedBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "mediaType",
+        "format",
+        "text",
+        "originalBytes",
+        "storedBytes",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "captured",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_captured",
+                  "unavailable",
+                  "not_applicable",
+                  "redacted"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "type": "null"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SourceLocation": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "column": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "file",
+        "line",
+        "column"
+      ],
+      "additionalProperties": false
+    },
+    "Engine": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "language"
+      ],
+      "additionalProperties": false
+    },
+    "Environment": {
+      "type": "object",
+      "properties": {
+        "os": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "osVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "browser": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "browserVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "headed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "appVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "baseUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "configuration": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "os",
+        "osVersion",
+        "browser",
+        "browserVersion",
+        "headed",
+        "appVersion",
+        "baseUrl",
+        "commit",
+        "configuration",
+        "workers"
+      ],
+      "additionalProperties": false
+    },
+    "Warning": {
+      "type": "object",
+      "properties": {
+        "severity": {
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caseId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attemptId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "severity",
+        "source",
+        "message",
+        "caseId",
+        "attemptId"
+      ],
+      "additionalProperties": false
+    },
+    "Run": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "projectName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "state": {
+          "enum": [
+            "complete",
+            "interrupted",
+            "timed_out",
+            "setup_failed",
+            "partial",
+            "unknown"
+          ]
+        },
+        "runnerStatus": {
+          "enum": [
+            "passed",
+            "failed",
+            "timedout",
+            "interrupted",
+            null
+          ]
+        },
+        "runnerExitCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "runnerSignal": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "engine": {
+          "$ref": "#/$defs/Engine"
+        },
+        "environment": {
+          "$ref": "#/$defs/Environment"
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "generatorVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Warning"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "projectName",
+        "startedAt",
+        "finishedAt",
+        "durationMs",
+        "state",
+        "runnerStatus",
+        "runnerExitCode",
+        "runnerSignal",
+        "engine",
+        "environment",
+        "generatedAt",
+        "generatorVersion",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "StatusCounts": {
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "broken": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blocked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_run": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expected_failure": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "passed",
+        "failed",
+        "broken",
+        "skipped",
+        "blocked",
+        "not_run",
+        "unknown",
+        "expected_failure"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "$ref": "#/$defs/StatusCounts"
+        },
+        "eligibleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passRatePercent": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "attemptCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flakyCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "executedCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "counts",
+        "eligibleCount",
+        "passRatePercent",
+        "attemptCount",
+        "flakyCount",
+        "executedCount"
+      ],
+      "additionalProperties": false
+    },
+    "Suite": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceFiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "sourceFiles"
+      ],
+      "additionalProperties": false
+    },
+    "Module": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Identity": {
+      "type": "object",
+      "properties": {
+        "logicalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runnerTestId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameterKey": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "logicalId",
+        "runnerTestId",
+        "project",
+        "parameterKey"
+      ],
+      "additionalProperties": false
+    },
+    "TestMetadata": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "route": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requirementIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "source": {
+          "$ref": "#/$defs/SourceLocation"
+        },
+        "sourceTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engineName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedRunnerStatus": {
+          "enum": [
+            "passed",
+            "failed",
+            "timedOut",
+            "skipped",
+            "interrupted",
+            null
+          ]
+        }
+      },
+      "required": [
+        "description",
+        "route",
+        "tags",
+        "requirementIds",
+        "source",
+        "sourceTitle",
+        "engineName",
+        "expectedRunnerStatus"
+      ],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "enum": [
+            "application_defect",
+            "test_script_defect",
+            "assertion_mismatch",
+            "environment_issue",
+            "test_data_issue",
+            "dependency_issue",
+            "unclassified"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "suspected",
+            "confirmed",
+            "unknown"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "unclassified"
+          ]
+        },
+        "summary": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "guidance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "classification",
+        "confidence",
+        "severity",
+        "summary",
+        "evidenceRefs",
+        "guidance"
+      ],
+      "additionalProperties": false
+    },
+    "Assertion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "matcher": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expected": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "actual": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "timeoutMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "attemptCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "message": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceLocation"
+        }
+      },
+      "required": [
+        "id",
+        "stepId",
+        "sequence",
+        "title",
+        "matcher",
+        "locator",
+        "expected",
+        "actual",
+        "status",
+        "timeoutMs",
+        "attemptCount",
+        "message",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parentId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "action",
+            "assertion",
+            "navigation",
+            "network",
+            "setup",
+            "teardown",
+            "other"
+          ]
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "completed",
+            "failed",
+            "broken",
+            "skipped",
+            "not_reached",
+            "unknown"
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "recorded",
+            "planned"
+          ]
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "expected": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "actual": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "error": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "assertionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "requestIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "artifactIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "parentId",
+        "sequence",
+        "title",
+        "kind",
+        "status",
+        "provenance",
+        "startedAt",
+        "durationMs",
+        "expected",
+        "actual",
+        "error",
+        "assertionIds",
+        "requestIds",
+        "artifactIds"
+      ],
+      "additionalProperties": false
+    },
+    "HttpResponse": {
+      "type": "object",
+      "properties": {
+        "statusCode": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "statusText": {
+          "type": "string"
+        },
+        "headers": {
+          "$ref": "#/$defs/HeaderCapture"
+        },
+        "body": {
+          "$ref": "#/$defs/Body"
+        },
+        "message": {
+          "$ref": "#/$defs/EvidenceText"
+        }
+      },
+      "required": [
+        "statusCode",
+        "statusText",
+        "headers",
+        "body",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "NetworkEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resourceType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "purpose": {
+          "enum": [
+            "api",
+            "navigation",
+            "asset",
+            "other"
+          ]
+        },
+        "requestHeaders": {
+          "$ref": "#/$defs/HeaderCapture"
+        },
+        "requestBody": {
+          "$ref": "#/$defs/Body"
+        },
+        "transportState": {
+          "enum": [
+            "received",
+            "failed",
+            "pending",
+            "unknown"
+          ]
+        },
+        "response": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HttpResponse"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transportError": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "expectedHttpStatuses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 599
+          }
+        },
+        "expectationMatch": {
+          "enum": [
+            "matched",
+            "mismatched",
+            "not_evaluated"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "stepId",
+        "sequence",
+        "startedAt",
+        "finishedAt",
+        "durationMs",
+        "method",
+        "url",
+        "path",
+        "resourceType",
+        "purpose",
+        "requestHeaders",
+        "requestBody",
+        "transportState",
+        "response",
+        "transportError",
+        "expectedHttpStatuses",
+        "expectationMatch"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "transportState": {
+                "const": "received"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "response": {
+                "$ref": "#/$defs/HttpResponse"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transportState": {
+                "const": "pending"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "response": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "LogEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "level": {
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error",
+            "unknown"
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "location": {
+          "$ref": "#/$defs/SourceLocation"
+        }
+      },
+      "required": [
+        "id",
+        "stepId",
+        "time",
+        "level",
+        "message",
+        "source",
+        "location"
+      ],
+      "additionalProperties": false
+    },
+    "UiMessage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "kind": {
+          "enum": [
+            "alert",
+            "toast",
+            "validation",
+            "dialog",
+            "page_text",
+            "other"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "success",
+            "warning",
+            "error",
+            "unknown"
+          ]
+        },
+        "text": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "stepId",
+        "time",
+        "kind",
+        "severity",
+        "text",
+        "locator"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostics": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/NetworkEntry"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "uiMessages": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UiMessage"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "browserConsole": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LogEntry"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "pageErrors": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LogEntry"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "backendLogs": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LogEntry"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "databaseLogs": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "$ref": "#/$defs/CaptureState"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LogEntry"
+              }
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "items",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "network",
+        "uiMessages",
+        "browserConsole",
+        "pageErrors",
+        "backendLogs",
+        "databaseLogs"
+      ],
+      "additionalProperties": false
+    },
+    "RunnerError": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "assertion",
+            "timeout",
+            "runner",
+            "setup",
+            "teardown",
+            "unknown"
+          ]
+        },
+        "message": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "stack": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceLocation"
+        }
+      },
+      "required": [
+        "id",
+        "stepId",
+        "kind",
+        "message",
+        "stack",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Attempt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rawStatus": {
+          "enum": [
+            "passed",
+            "failed",
+            "timedOut",
+            "skipped",
+            "interrupted",
+            null
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/TestStatus"
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "durationMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "workerIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "actual": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Assertion"
+          }
+        },
+        "diagnostics": {
+          "$ref": "#/$defs/Diagnostics"
+        },
+        "runnerErrors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RunnerError"
+          }
+        },
+        "artifactIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "failure": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Failure"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Warning"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "retryIndex",
+        "rawStatus",
+        "status",
+        "startedAt",
+        "finishedAt",
+        "durationMs",
+        "workerIndex",
+        "actual",
+        "steps",
+        "assertions",
+        "diagnostics",
+        "runnerErrors",
+        "artifactIds",
+        "failure",
+        "warnings"
+      ],
+      "additionalProperties": false
+    },
+    "TestResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "suiteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "moduleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": [
+            "smoke",
+            "routing",
+            "authentication",
+            "authorization",
+            "crud",
+            "validation",
+            "api",
+            "ui",
+            "ui_api_integration",
+            "workflow",
+            "function",
+            "readiness",
+            "security",
+            "performance",
+            "other"
+          ]
+        },
+        "metadata": {
+          "$ref": "#/$defs/TestMetadata"
+        },
+        "expected": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "status": {
+          "$ref": "#/$defs/TestStatus"
+        },
+        "frameworkOutcome": {
+          "enum": [
+            "expected",
+            "unexpected",
+            "flaky",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "flaky": {
+          "type": "boolean"
+        },
+        "summary": {
+          "$ref": "#/$defs/EvidenceText"
+        },
+        "finalAttemptId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attempts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "identity",
+        "suiteId",
+        "moduleId",
+        "title",
+        "type",
+        "metadata",
+        "expected",
+        "status",
+        "frameworkOutcome",
+        "flaky",
+        "summary",
+        "finalAttemptId",
+        "attempts"
+      ],
+      "additionalProperties": false
+    },
+    "Artifact": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "screenshot",
+            "trace",
+            "video",
+            "log",
+            "error_context",
+            "document",
+            "other"
+          ]
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "$ref": "#/$defs/CaptureState"
+        },
+        "encoding": {
+          "enum": [
+            "base64",
+            "text",
+            null
+          ]
+        },
+        "content": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sizeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "mediaType",
+        "state",
+        "encoding",
+        "content",
+        "sizeBytes",
+        "sha256",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "captured",
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "encoding": {
+                "enum": [
+                  "base64",
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "not_captured",
+                  "unavailable",
+                  "not_applicable",
+                  "redacted"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "type": "null"
+              },
+              "encoding": {
+                "type": "null"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

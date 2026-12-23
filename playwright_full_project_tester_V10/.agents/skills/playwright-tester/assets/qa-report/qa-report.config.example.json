@@ -1,0 +1,25 @@
+{
+  "projectName": "Your project",
+  "baseURL": "http://127.0.0.1:8000",
+  "allowedOrigins": [
+    "http://127.0.0.1:8000"
+  ],
+  "captureText": false,
+  "captureScreenshots": false,
+  "outputDir": "qa-reports",
+  "testCommand": null,
+  "execution": {
+    "blocked": [],
+    "requiredEnv": [],
+    "env": {},
+    "venvs": [],
+    "setup": [],
+    "services": []
+  },
+  "reportServer": {
+    "enabled": true,
+    "openBrowser": true,
+    "port": 9323,
+    "idleMinutes": 30
+  }
+}
