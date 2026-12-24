@@ -8,7 +8,7 @@ description: >
   and existing tests; use optional requirements documents when present, never require them.
 ---
 
-# Playwright Tester — coverage-driven, low-token workflow (V10)
+# Playwright Tester — coverage-driven, low-token workflow (V10.3)
 
 **Goal:** produce *meaningful, independently runnable* browser tests with traceable coverage, not just many page-load assertions. Reuse the original skill's persistent `.spec.ts` files, native Playwright execution, locators, independent tests, fix loop, and reporting. Keep AI focused on understanding and authoring; let deterministic tools run tests and count results.
 
@@ -54,6 +54,8 @@ Read `references/test-generation.md` for patterns. Keep Playwright's original st
 ## Step 4 — Prepare a one-command QA run
 
 Create or reuse a project-local `npm run qa` entry in `package.json`; preserve existing scripts. Use the smallest cross-platform command or Node runner that fits the project. Read the run-command guidance in `references/test-generation.md`. Include safe environment preparation, startup/teardown and test data isolation where supported; reuse existing setup. Forward Playwright arguments, preserve failures, and honor project/prompt reporting and browser settings. Do not hardcode Allure or any browser. Provide install/prerequisite and run instructions. For comprehensive QA, use the bundled one-command runner by default (unless the user requests another runner/report). Read `references/one-command-qa.md` and generate the project-specific execution plan once from verified manifests and startup instructions. On manual execution, install/reuse isolated dependencies, start and stop the QA app safely, run Playwright, and generate, locally serve and open the HTML report even after failures. Never guess missing prerequisites or install global runtimes. Reuse the bundled code.
+
+For explicit browser selections, configure exactly the requested browsers and channels. During generation-only tasks, prepare the browser plan but do not run preflight, install or launch browsers. Only when execution is authorized (including manual `npm run qa`), use browser preflight to verify the requested mode, install a missing browser when authorized, and retry the launch check. Preserve test-execution limits.
 
 Only execute if explicitly requested. Use `npm run qa` (optionally `npm run qa -- <Playwright arguments>`) or the verified existing native runner. Otherwise stop at generated artifacts and mark execution `not-executed`. Never claim validation by running when no run occurred. When authorized, capture Playwright JSON alongside other requested reporters if compatible; summarize with:
 

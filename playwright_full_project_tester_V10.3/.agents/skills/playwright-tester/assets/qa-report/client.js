@@ -78,9 +78,28 @@ function orderedNetwork(items){
 }
 const isNetworkError=x=>(x.response?.statusCode??0)>=400||x.transportState==='failed';
 const isAPI=x=>x.purpose==='api'||['xhr','fetch'].includes(x.resourceType);
+const isHtml=b=>typeof b?.text==='string'&&b.text.length>0&&/^text\/html(?:\s*;|$)/i.test(b.mediaType||'');
+const htmlSummaries=new WeakMap();
+function htmlSummary(body){
+ if(htmlSummaries.has(body))return htmlSummaries.get(body);
+ // Keep the template detached. Only extracted text is copied into the report.
+ const template=document.createElement('template');
+ template.innerHTML=body.text;
+ const doc=template.content;
+ const cleanText=value=>displayText(value).replace(/\s+/g,' ').trim().slice(0,500);
+ const uniqueText=selector=>[...new Set(Array.from(doc.querySelectorAll(selector),x=>cleanText(x.textContent)).filter(Boolean))];
+ const title=cleanText(doc.querySelector('title')?.textContent||'');
+ const headings=uniqueText('h1, main h2').filter(text=>text!==title).slice(0,3);
+ const messages=uniqueText('.errornote, .errorlist li, [role="alert"]').slice(0,4);
+ const fields=uniqueText('form label').slice(0,8);
+ const result={title,headings,messages,fields};
+ htmlSummaries.set(body,result);
+ return result;
+}
 function networkSelection(d){
  const ordered=orderedNetwork(d.items),errors=ordered.filter(isNetworkError);
- const primary=errors.length?errors:ordered.length?[ordered.find(isAPI)||ordered[0]]:[];
+ const htmlSubmit=ordered.find(x=>x.method==='POST'&&isHtml(x.response?.body));
+ const primary=errors.length?errors:ordered.length?[ordered.find(isAPI)||htmlSubmit||ordered[0]]:[];
  return {ordered,errors,primary,history:ordered.filter(x=>!primary.includes(x))};
 }
 function routeFor(t,a){
@@ -101,7 +120,12 @@ function routeMessage(t,a){
    const source=x.method+' '+x.url+(r?' · HTTP '+r.statusCode:' · '+T(x.transportState))+(err&&a.status==='passed'?' · observed in passed test':'');
    if(x.transportState==='failed')observe(E(x.transportError),source,'error',x.finishedAt||x.startedAt);
    else if(r?.message?.text)observe(r.message.text,source+(r.message.note?' · '+r.message.note:''),err?'error':'observed',x.finishedAt||x.startedAt);
-   else if(err)observe('HTTP '+r.statusCode+(r.statusText?' '+r.statusText:'')+' — '+(r.message?.note||'No response message recorded'),source,'error',x.finishedAt||x.startedAt);
+   else {
+    const html=isHtml(r?.body)?htmlSummary(r.body):null;
+    const caption=html?.messages.join('\n')||html?.headings[0]||(err?html?.title:null);
+    if(caption)observe(caption,source+' · HTML response',err?'error':'observed',x.finishedAt||x.startedAt);
+    else if(err)observe('HTTP '+r.statusCode+(r.statusText?' '+r.statusText:'')+' — '+(r.message?.note||'No response message recorded'),source,'error',x.finishedAt||x.startedAt);
+   }
   }
   for(const x of d.uiMessages.items){
    if(x.text?.text&&(x.kind==='validation'||x.kind==='alert'||x.severity==='error'))observe(x.text.text,'Observed UI '+T(x.kind),'observed',x.time);
@@ -114,14 +138,44 @@ function routeMessage(t,a){
  if(!entries.length)observe(t.identity.logicalId,a?'Recorded scenario · no application message captured':'No recorded execution','neutral');
  // Null timestamps are scenario context, not fabricated event times.
  entries.sort((a,b)=>(Date.parse(b.time)||0)-(Date.parse(a.time)||0));
- for(const x of entries)stack.append(box('message-entry '+x.kind,n('div',x.value,'message-value'),n('div',x.source,'message-source')));
+ // Merge identical display messages within this attempt only. Preserve every
+ // distinct source and the strongest (error) styling; leave raw evidence intact.
+ const merged=[],byMessage=new Map();
+ for(const x of entries){
+  const key=displayText(x.value).replace(/\r\n/g,'\n').trim();
+  const previous=x.kind==='neutral'?null:byMessage.get(key);
+  if(previous){
+   previous.sources.add(x.source);
+   previous.count++;
+   if(x.kind==='error')previous.kind='error';
+  }else{
+   const item={...x,sources:new Set([x.source]),count:1};
+   merged.push(item);
+   if(x.kind!=='neutral')byMessage.set(key,item);
+  }
+ }
+ for(const x of merged)stack.append(box('message-entry '+x.kind,n('div',x.value,'message-value'),...Array.from(x.sources,source=>n('div',source,'message-source')),x.count>1?n('div',x.count+' recorded observations','message-source'):null));
  b.append(stack);return b;
 }
 function payload(label,b){
  const value=b?.text??b?.note??'No response recorded',raw=n('pre',null,b?.text==null?'unavailable-payload':'');
- // Do not interpret payloads as HTML or strip literal characters.
+ // Keep the full captured payload for inspection.
  raw.textContent=value;
  return box('',h(4,label),raw,b?.text!=null&&b.note?p(b.note,'xs muted payload-note'):null);
+}
+function responsePayload(body){
+ if(!isHtml(body))return payload('Response payload',body);
+ const {title,headings,messages,fields}=htmlSummary(body);
+ const raw=n('pre');
+ raw.textContent=body.text;
+ const source=add(n('details',null,'html-source'),n('summary','View raw HTML'),raw);
+ const contentType=p(body.mediaType,'xs muted payload-note');
+ const summary=box('html-response-summary',
+  title?n('strong',title):null,
+  ...headings.map(value=>p(value)),
+  ...messages.map(value=>p(value,'html-response-message')),
+  fields.length?p('Form fields · '+fields.join(' · '),'xs muted'):null);
+ return box('',h(4,'Response payload'),contentType,summary.childNodes.length?summary:null,source);
 }
 function apiCard(x,primary,route){
  const r=x.response,err=isNetworkError(x),codeValue=r?.statusCode;
@@ -132,7 +186,7 @@ function apiCard(x,primary,route){
   box('api-technical-body',kv([['Full URL',code(x.url)],['Transport',T(x.transportState)],['Request order',x.sequence+1],['Started',V(x.startedAt)],['Finished',V(x.finishedAt)],['Expected HTTP status',x.expectedHttpStatuses.join(', ')||'Not specified'],['Expectation',T(x.expectationMatch)],['Request headers',T(x.requestHeaders.state)],['Response headers',T(r?.headers.state||'not_captured')]]),
   p('Response message: '+E(r?.message),'api-capture-note'),x.transportState==='failed'?pre(E(x.transportError),'error-log'):null,
   box('api-grid',payload('Request header values', {text:JSON.stringify(x.requestHeaders.items,null,2),note:x.requestHeaders.note}),payload('Response header values',{text:JSON.stringify(r?.headers.items||[],null,2),note:r?.headers.note}))));
- const card=box('api-demo compact-api'+(err?' api-error':''),box('requestline',n('span',x.method,'method'),status(err?'failed':codeValue>=200&&codeValue<300?'passed':'unknown',r?codeValue+' '+r.statusText:T(x.transportState)),n('span',ms(x.durationMs),'xs muted tabnum')),box('api-endpoint',endpointText),box('api-grid compact-payloads',payload('Request payload',x.requestBody),payload('Response payload',r?.body)),technical);
+ const card=box('api-demo compact-api'+(err?' api-error':''),box('requestline',n('span',x.method,'method'),status(err?'failed':codeValue>=200&&codeValue<300?'passed':'unknown',r?codeValue+' '+r.statusText:T(x.transportState)),n('span',ms(x.durationMs),'xs muted tabnum')),box('api-endpoint',endpointText),box('api-grid compact-payloads',payload('Request payload',x.requestBody),responsePayload(r?.body)),technical);
  card.dataset.httpStatus=String(codeValue??'unknown');card.dataset.endpoint=x.url;card.dataset.responseVisibility=primary?'primary':'history';
  return card;
 }
@@ -140,7 +194,7 @@ function network(d,t,a){
  const {ordered,errors,primary,history}=networkSelection(d);
  const route=routeFor(t,a);
  const b=add(n('section',null,'subpanel network-panel'),box('network-title',h(4,'HTTP & API responses'),n('span',ordered.length+' recorded','xs muted tabnum')));
- const note=errors.length?errors.length+' HTTP / transport error'+(errors.length===1?'':'s')+' shown · newest first'+(a.status==='passed'?' · test passed':''):primary.length?(isAPI(primary[0])?'Latest API response':'Latest HTTP response')+' shown':'No HTTP requests recorded.';
+ const note=errors.length?errors.length+' HTTP / transport error'+(errors.length===1?'':'s')+' shown · newest first'+(a.status==='passed'?' · test passed':''):primary.length?(isAPI(primary[0])?'Latest API response':primary[0].method==='POST'&&isHtml(primary[0].response?.body)?'Latest HTML form response':'Latest HTTP response')+' shown':'No HTTP requests recorded.';
  b.append(p(note+(d.note?' · '+d.note:''),'network-note'),box('primary-responses',...primary.map(x=>apiCard(x,true,route))));
  if(history.length){
   const label=history.length+' '+(errors.length?'other':'earlier')+' response'+(history.length===1?'':'s');

@@ -317,6 +317,12 @@ html.qa-resizing .results-shell,html.qa-resizing .results-shell *{transition:non
 .network-panel .compact-payloads pre{margin:0;padding:7px 9px;line-height:1.45;font-size:12px;border:1px solid var(--line);border-radius:5px;background:var(--code-bg)}
 .network-panel .compact-payloads pre.unavailable-payload{background:transparent;border:0;padding:0;color:var(--muted);font-family:inherit;font-size:12px}
 .network-panel .compact-payloads .payload-note{font-size:11px;margin:3px 0 0}
+.html-response-summary{display:grid;gap:5px;margin-top:6px;overflow-wrap:anywhere;font-size:13px}
+.html-response-summary p{margin:0}
+.html-response-message{color:var(--ink)}
+.html-source{margin-top:7px}
+.html-source>summary{width:fit-content;cursor:pointer;font-size:12px;font-weight:600}
+.network-panel .compact-payloads .html-source pre{margin-top:6px;max-height:380px;overflow:auto}
 .api-technical{border-top:1px solid var(--line);margin-top:10px}
 .api-technical-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;color:var(--muted);font-size:12px;font-weight:550;padding:9px 0 0;min-height:29px}
 .api-technical-toggle::-webkit-details-marker{display:none}

@@ -112,10 +112,10 @@ function normalize(dir){
   const rows=new Map();
   for(const e of events.filter(e=>e.id===t.id&&(e.kind==='begin'||e.kind==='attempt')))rows.set(e.retry,{...(rows.get(e.retry)||{}),...e});
   const attempts=[...rows.values()].sort((a,b)=>a.retry-b.retry).filter(r=>r.workerIndex!==-1).map(raw=>{
-   const aid=t.id+'-'+raw.retry,status=classifyAttempt(raw),captured=raw.attachments?.find(a=>a.kind==='diagnostics')?.data,d=diagnosticsEmpty(),artifactIds=[];
+   const aid=t.id+'-'+raw.retry,status=classifyAttempt(raw),captured=raw.attachments?.find(a=>a.kind==='diagnostics')?.data,d=diagnosticsEmpty(),artifactIds=new Set();
    for(const k of Object.keys(d))if(captured?.[k])d[k]=captured[k];
    for(const a of raw.attachments||[])if(a.kind==='screenshot'){
-    const id='image-'+a.hash;artifactMap.set(id,{id,name:a.name,kind:'screenshot',mediaType:'image/png',state:'captured',encoding:'base64',content:a.base64,sizeBytes:a.size,sha256:a.hash,note:null});artifactIds.push(id);
+    const id='image-'+a.hash;artifactMap.set(id,{id,name:a.name,kind:'screenshot',mediaType:'image/png',state:'captured',encoding:'base64',content:a.base64,sizeBytes:a.size,sha256:a.hash,note:null});artifactIds.add(id);
    }
    const assertions=captured?.assertions||[];
    const steps=[];
@@ -125,7 +125,7 @@ function normalize(dir){
    const errors=(raw.errors||[]).map((e,i)=>({id:aid+'-e'+i,stepId:null,kind:status==='blocked'?'setup':'unknown',message:ev(clean(e.message)),stack:ev(e.stack==null?null:clean(e.stack)),source:e.location||loc}));
    const failure=['failed','broken','blocked','expected_failure','unknown'].includes(status)?{classification:status==='blocked'?'environment_issue':'unclassified',confidence:status==='blocked'?'confirmed':'unknown',severity:'unclassified',summary:ev(errors[0]?.message.text||'No reliable root-cause evidence','runner'),evidenceRefs:errors.map(e=>e.id),guidance:status==='blocked'?['Install the required browser and verify display availability.']:['Inspect recorded assertions and HTTP evidence before classifying a defect.']}:null;
    const actual=actualResult(status,assertions,steps,errors,d);
-   return {id:aid,retryIndex:raw.retry,rawStatus:raw.status||null,status,startedAt:raw.start||null,finishedAt:raw.start&&raw.duration>=0?new Date(Date.parse(raw.start)+raw.duration).toISOString():null,durationMs:raw.duration>=0?raw.duration:null,workerIndex:raw.workerIndex??null,actual,steps,assertions,diagnostics:d,runnerErrors:errors,artifactIds,failure,warnings:[]}
+   return {id:aid,retryIndex:raw.retry,rawStatus:raw.status||null,status,startedAt:raw.start||null,finishedAt:raw.start&&raw.duration>=0?new Date(Date.parse(raw.start)+raw.duration).toISOString():null,durationMs:raw.duration>=0?raw.duration:null,workerIndex:raw.workerIndex??null,actual,steps,assertions,diagnostics:d,runnerErrors:errors,artifactIds:[...artifactIds],failure,warnings:[]}
   });
   const last=attempts.at(-1),outcome=end?.outcomes?.[t.id]||'unknown';
   const status=last?.status||(t.expectedStatus==='skipped'?'skipped':'not_run');
